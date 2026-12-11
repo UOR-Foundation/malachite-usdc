@@ -1,10 +1,10 @@
-![malachite-usdc: illustrative UOR Foundation PNG placeholder, not approved project artwork](assets/readme-banner-PLACEHOLDER.png)
-
-*Temporary Foundation illustration, pending project brand approval.*
+![Malachite USDC project banner](assets/readme-banner.webp)
 
 # malachite-usdc
 
-**An experimental consensus benchmark comparing transaction references with repeated full-payload transmission.** The numbers below are measured in an emulated network and should not be generalized to all production deployments.
+Consensus participants may already have the transactions they are asked to agree on. Sending the full payload again adds traffic to the time-sensitive agreement process.
+
+**Malachite USDC is an experimental consensus benchmark comparing transaction references with repeated full-payload transmission.** The numbers below are measured in an emulated network and should not be generalized to all production deployments.
 
 [Benchmarks](#the-benchmarks) · [Mechanism](#the-idea) · [Repository contents](#what-is-in-this-repository) · [Reproduce](#reproduce-30-minutes-on-any-linux-box) · [Limits](#honest-limitations) · [Sources](#references)
 
@@ -15,7 +15,18 @@
 transactions per second - by referencing transactions instead of re-sending them during
 consensus.** Validated against [circlefin/malachite](https://github.com/circlefin/malachite)
 (the consensus engine behind Circle's Arc blockchain) with real USDC traffic from Ethereum
-mainnet. Every number below is reproducible from this repository.
+mainnet. The repository includes the recorded results and reproduction materials; fresh execution has not been established by this documentation change.
+
+Start by examining the [consensus raw-results guide](benchmarks/consensus/README.md) and [execution results guide](benchmarks/execution/README.md). The recorded experiments are readable without installing anything. Reproduction requires the specific tools and host described below.
+
+## Contents
+
+- [Benchmarks](#the-benchmarks)
+- [Mechanism](#the-idea)
+- [Repository contents](#what-is-in-this-repository)
+- [Reproduce](#reproduce-30-minutes-on-any-linux-box)
+- [Limitations](#honest-limitations)
+- [References](#references)
 
 ## The benchmarks
 
@@ -42,14 +53,13 @@ references. (*30-validator cells were CPU-limited on the test host; shown for sh
 | References, same content | 585 ms | **~33,600** | 507 ms |
 
 Note the second pattern: with references, quadrupling block content barely moves finality
-(306 -> 507 ms) while the status quo doubles it (480 -> 1,035 ms). Block size stops being a
-consensus problem.
+(306 -> 507 ms) while the status quo doubles it (480 -> 1,035 ms). In these measured cells, reference-based propagation reduces the sensitivity of consensus latency to block size; the dissemination assumption remains.
 
 **Execution side, on real money traffic** (251,050 actual USDC transfers pulled from Ethereum
 mainnet, replayed through a real EVM running the actual USDC contract bytecode):
 
 - Sequential execution: **170,855 tx/s** - roughly 10x more than reference-based consensus
-  can feed it, so the executor needs no changes at all.
+  can feed it, so execution was not the measured bottleneck in this workload.
 - Verifying a result by its content address instead of re-executing it: **44x cheaper**
   (146k vs 6.46M verifications/s), with a 20,000/20,000 correctness gate.
 - Honest negatives, measured twice: parallel execution *loses* on real USDC traffic (hub
@@ -95,6 +105,8 @@ following the repo's issue-first contribution policy.
 
 ## Reproduce (30 minutes on any Linux box)
 
+The historical timing is indicative, not a guarantee. Use a dedicated Linux/WSL2 test host with Rust/Cargo, Node.js 18 or newer, `iproute2` and authorized root access for network namespaces and traffic shaping. Clone this repository beside the Malachite checkout before running the relative paths below. The consensus harness creates and removes network namespaces; review its [requirements and teardown procedure](benchmarks/consensus/README.md) first. Execution replay does not require root. Compare outputs with the recorded raw results and preserve CPU-limit flags rather than expecting identical timing.
+
 ```bash
 # 1. build malachite with the measurement patch
 git clone -b feat/test-app-payload-streaming https://github.com/humuhumu33/malachite
@@ -129,4 +141,4 @@ plan covers it.
 - [Malachite ADR-003](https://github.com/circlefin/malachite/blob/main/docs/architecture/adr-003-values-propagation.md) - value propagation modes ("Consensus by Reference")
 - [Arc: deterministic finality](https://www.arc.io/blog/arcs-deterministic-finality-the-bespoke-consensus-layer-built-using-malachite) - Circle's published consensus architecture and numbers
 
-License: Apache-2.0 (matching upstream malachite).
+License: [Apache-2.0](LICENSE) (matching upstream malachite). See [verification boundaries](VERIFICATION.md).
